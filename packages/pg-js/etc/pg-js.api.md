@@ -226,9 +226,9 @@ declare class IdentityMismatchError extends DecryptionError {
 }
 
 interface InspectResult {
+    claimedSender: FriendlySender | null;
     policies: Map<string, any>;
     recipients: string[];
-    sender: FriendlySender | null;
 }
 
 declare class NetworkError extends PostGuardError {

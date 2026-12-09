@@ -214,13 +214,13 @@ export interface DecryptInput {
 export interface InspectResult {
   /** Email addresses of all recipients who can decrypt */
   recipients: string[];
-  /** Sender identity *claimed* by the header (if available before
-   *  decryption). Its header signature verifies, but nothing binds it to the
-   *  ciphertext (encryption4all/postguard#338), so it must not be shown as a
-   *  verified sender. decrypt() returns its own `sender`, which is the
-   *  stronger value, but on the pinned `@e4a/pg-wasm` that one is not bound
-   *  to the ciphertext either; `Opened.inspect()` documents the limits. */
-  sender: FriendlySender | null;
+  /** Sender identity *claimed* by the header, before anything is decrypted.
+   *  Its header signature verifies, but nothing binds it to the ciphertext
+   *  yet (encryption4all/postguard#338), so it must not be shown as a
+   *  verified sender. decrypt() returns `sender`, the identity the unsealer
+   *  verified; `Opened.inspect()` documents what that holds. Named `sender`
+   *  up to 2.x. */
+  claimedSender: FriendlySender | null;
   /** Raw policy map for power users */
   policies: Map<string, any>;
 }
@@ -234,6 +234,8 @@ export interface InspectResult {
 export interface DecryptFileResult {
   files: Array<{ name: string; blob: Blob }>;
   blob: Blob;
+  /** The sender the unsealer verified while decrypting. Never the identity
+   *  the header only claims (`InspectResult.claimedSender`). */
   sender: FriendlySender | null;
   download: () => void;
 }
@@ -241,6 +243,8 @@ export interface DecryptFileResult {
 /** Result of decrypting raw data */
 export interface DecryptDataResult {
   plaintext: Uint8Array;
+  /** The sender the unsealer verified while decrypting. Never the identity
+   *  the header only claims (`InspectResult.claimedSender`). */
   sender: FriendlySender | null;
 }
 

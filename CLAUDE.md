@@ -22,7 +22,7 @@ a Private Key Generator and receives a decryption key. This repo is the JS monor
 
 - **`encryption4all/postguard` (Rust) is the hub** and every other PostGuard tool
   depends on it, but the dependency runs through npm rather than through the repo:
-  `@e4a/pg-js` depends on `@e4a/pg-wasm ^0.6.1`, published from postguard's
+  `@e4a/pg-js` depends on `@e4a/pg-wasm ^0.9.0`, published from postguard's
   `pg-wasm` crate. A core change reaches this repo only on a release.
 - **Yivi, across orgs.** `@e4a/pg-js` pulls `@privacybydesign/yivi-client`,
   `yivi-core`, `yivi-web` and `yivi-css` from

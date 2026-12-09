@@ -81,8 +81,8 @@ async function decrypt() {
     const unsealer = await Unsealer.new(ct, vk);
     const header = unsealer.inspect_header();
     console.log('header contains the following recipients: ', header);
-    const sender = unsealer.public_identity();
-    console.log('the header was signed using: ', sender);
+    const claimedSender = unsealer.claimed_sender();
+    console.log('the header claims to be signed by: ', claimedSender);
 
     const keyRequest = {
       con: [{ t: 'irma-demo.sidn-pbdf.email.email', v: 'bob@example.com' }],

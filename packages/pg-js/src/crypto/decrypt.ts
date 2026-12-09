@@ -28,14 +28,15 @@ export interface InspectSealedOptions {
 export interface InspectSealedResult {
   unsealer: any;
   policies: Map<string, any>;
-  /** The sender identity *claimed* by the header. Its signature over the
-   *  header bytes verifies, but nothing binds it to the ciphertext, so any
-   *  party the PKG will issue a signing key to can re-sign another sender's
-   *  header with their own key and appear here (encryption4all/postguard#338).
-   *  Never present this as a verified sender. `decrypt()`'s own `sender` is
-   *  the better value, but with the pinned `@e4a/pg-wasm` it is not a bound
-   *  one either; see `Opened.inspect()` for what does and does not hold. */
-  sender: SenderIdentity | null;
+  /** The sender identity *claimed* by the header, as the unsealer's
+   *  `claimed_sender()` returns it. Its signature over the header bytes
+   *  verifies, but nothing binds it to the ciphertext before `unseal` has
+   *  run, so any party the PKG will issue a signing key to can re-sign another
+   *  sender's header with their own key and appear here
+   *  (encryption4all/postguard#338). Never present this as a verified sender.
+   *  The `sender` that `unsealAndCollect` returns is the verified one; see
+   *  `Opened.inspect()` for what that does and does not hold. */
+  claimedSender: SenderIdentity | null;
   /** Progress tracker for the underlying download stream. Null when
    *  decrypting from raw data (no network involved). Callers attach
    *  their progress callback via `pipe.setCallback()` before consuming
@@ -45,12 +46,11 @@ export interface InspectSealedResult {
 
 /** Inspect a sealed file/data without decrypting. Returns unsealer + metadata.
  *
- *  The `sender` in the result is only *claimed*: it is read off the header,
- *  and while its header signature verifies, nothing binds it to the
- *  ciphertext (encryption4all/postguard#338). Treat it as unverified.
- *  `decrypt()` returns its own `sender`, which is the stronger value because
- *  the AEAD has run by then, but it is not verified either on the pinned
- *  `@e4a/pg-wasm`; see `Opened.inspect()`. */
+ *  The `claimedSender` in the result is only *claimed*: it is read off the
+ *  header, and while its header signature verifies, nothing binds it to the
+ *  ciphertext yet (encryption4all/postguard#338). Treat it as unverified.
+ *  `unsealAndCollect` returns `sender`, which is what the unsealer verified
+ *  while decrypting; see `Opened.inspect()`. */
 export async function inspectSealed(options: InspectSealedOptions): Promise<InspectSealedResult> {
   const { pkgUrl, cryptifyUrl, uuid, data, signal, pkgHeaders, cryptifyHeaders } = options;
 
@@ -95,14 +95,22 @@ export async function inspectSealed(options: InspectSealedOptions): Promise<Insp
 
   const policies: Map<string, any> = unsealer.inspect_header();
 
-  let sender: SenderIdentity | null = null;
-  try {
-    sender = unsealer.public_identity();
-  } catch {
-    // May not be available before unsealing
-  }
+  // Deliberately not wrapped in a try/catch. The header is parsed by the time
+  // `StreamUnsealer.new` resolves, so this throws only when the method is not
+  // there: the bundled `@e4a/pg-wasm` is not the one this code was written
+  // for (`public_identity()` up to 0.7, `claimed_sender()` from 0.8).
+  // Swallowing that reports "no sender" for every container, silently.
+  //
+  // The unsealer returns the header's public signing policy on its own
+  // (`{ ts, con }`), not the `{ public, private }` pair `unseal` returns.
+  // Wrap it, so both senders have one shape and `parseSender` finds the
+  // attributes. Up to 2.x the bare policy was passed on as it came, and
+  // `inspect()` reported a sender without an email or any attribute for
+  // every container.
+  const claimedPolicy = unsealer.claimed_sender();
+  const claimedSender: SenderIdentity | null = claimedPolicy ? { public: claimedPolicy } : null;
 
-  return { unsealer, policies, sender, pipe };
+  return { unsealer, policies, claimedSender, pipe };
 }
 
 // --- Unseal helpers (shared by Sealed/Opened) ---
@@ -152,12 +160,16 @@ export async function resolveUSK(
   throw new DecryptionError('Either element or session callback must be provided for decryption.');
 }
 
-/** Unseal and collect output, returning sender identity */
+/** Unseal and collect output.
+ *
+ *  `sender` is what `unseal` verified, and nothing else. The identity the
+ *  header claims (`InspectSealedResult.claimedSender`) is never substituted
+ *  for it: a caller that got `null` here must not be handed the unverified
+ *  value under the verified name. */
 export async function unsealAndCollect(
   unsealer: any,
   key: string,
-  usk: unknown,
-  preUnsealSender: SenderIdentity | null
+  usk: unknown
 ): Promise<{ chunks: Uint8Array[]; sender: SenderIdentity | null }> {
   const chunks: Uint8Array[] = [];
   const writable = new WritableStream<Uint8Array>({
@@ -179,19 +191,5 @@ export async function unsealAndCollect(
     throw new IdentityMismatchError({ cause: e });
   }
 
-  // When `unseal()` yields no identity this falls back to `preUnsealSender`,
-  // which is `public_identity()` read off the header before decryption. So
-  // the returned `sender` is not always the unsealer's own answer, and is one
-  // more reason no caller should treat it as verified
-  // (encryption4all/postguard#338).
-  let sender: SenderIdentity | null = verified ?? preUnsealSender;
-  if (!sender) {
-    try {
-      sender = unsealer.public_identity();
-    } catch {
-      // ignore
-    }
-  }
-
-  return { chunks, sender };
+  return { chunks, sender: verified ?? null };
 }

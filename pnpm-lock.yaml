@@ -307,8 +307,8 @@ importers:
   examples/pg-manual:
     dependencies:
       '@e4a/pg-wasm':
-        specifier: ^0.6.1
-        version: 0.6.1
+        specifier: ^0.9.0
+        version: 0.9.0
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
@@ -445,8 +445,8 @@ importers:
   packages/pg-js:
     dependencies:
       '@e4a/pg-wasm':
-        specifier: ^0.7.1
-        version: 0.7.1
+        specifier: ^0.9.0
+        version: 0.9.0
       '@privacybydesign/yivi-client':
         specifier: ^1.0.0
         version: 1.0.1(@privacybydesign/yivi-core@1.0.0)
@@ -1304,14 +1304,11 @@ packages:
   '@e4a/pg-wasm@0.5.10':
     resolution: {integrity: sha512-bkxl6/kYIeUMg1/oK6BzXaTZbVO2vLpy9r7d5ODmdryt7CSfPJvR6Xn4GqwJrKrpXN9hC9peL6BQV/anMuxTPA==}
 
-  '@e4a/pg-wasm@0.6.1':
-    resolution: {integrity: sha512-JghjNQlUNAoD6rNjKxfGqE+Qu6yXNjq2VCZSY0hUl0q76csZnGbGQmutzc3WOFXTOjcKuzzrl89hN/ndxvMLsQ==}
-
   '@e4a/pg-wasm@0.6.5':
     resolution: {integrity: sha512-JJPNmBBPYfGOx+XjIZa4aV0ouHA8oTp9m64EzfBeUjoGCsDEqT6EPy+Zq6PLxpBpoUjM7ySRvwoMBsJgkQyXWw==}
 
-  '@e4a/pg-wasm@0.7.1':
-    resolution: {integrity: sha512-CIdyce1E8pKTC0EnfBFNeo2kWZgfsBblaUygycYV/8/T6MiL1/tpk8ZiKklgJNsGXcALu4vHbEUwK1RdwYLtXA==}
+  '@e4a/pg-wasm@0.9.0':
+    resolution: {integrity: sha512-eRTrhwLMfqSTFIt7IH+1H6LQbr19RPXeMGg2r11H2P7gLAl6hQKJ86Q7jIsArnafreNfK5pt2XArK/OKnyx/tg==}
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -8771,11 +8768,9 @@ snapshots:
 
   '@e4a/pg-wasm@0.5.10': {}
 
-  '@e4a/pg-wasm@0.6.1': {}
-
   '@e4a/pg-wasm@0.6.5': {}
 
-  '@e4a/pg-wasm@0.7.1': {}
+  '@e4a/pg-wasm@0.9.0': {}
 
   '@emnapi/core@1.11.1':
     dependencies:

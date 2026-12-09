@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // Regression test for encryption4all/postguard-js#232.
 //
 // `/download` reads the sender off the sealed header before anything is
-// decrypted (`opened.inspect()`). That value carries a valid signature over
+// decrypted (`opened.inspect()`, as `claimedSender`). That value carries a valid signature over
 // the header bytes but nothing binds it to the ciphertext
 // (encryption4all/postguard#338), so the pre-scan `Ready` state must not
 // present it as verified: no tick, no `verifiedEmail` copy, no attribute
@@ -67,6 +67,10 @@ test('the Ready state presents the sender as claimed, not verified', () => {
     expect(ready).not.toContain('verifiedEmail')
     expect(ready).not.toContain('class="checkmark"')
     expect(ready).not.toContain('verifiedAttributes')
+    // It renders the header's claim (`inspect().claimedSender`) and never the
+    // variable that holds what decrypt() verified.
+    expect(ready).toContain('claimedSender.email')
+    expect(ready).not.toContain('senderIdentity')
 })
 
 for (const state of ['Confirm', 'Done'] as const) {
@@ -75,6 +79,9 @@ for (const state of ['Confirm', 'Done'] as const) {
 
         expect(block).toContain('filesharing.decryptpanel.verifiedEmail')
         expect(block).toContain('class="checkmark"')
+        // The tick goes with what decrypt() verified, never with the claim.
+        expect(block).toContain('senderIdentity.email')
+        expect(block).not.toContain('claimedSender')
     })
 }
 
