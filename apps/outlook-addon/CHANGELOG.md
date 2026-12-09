@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+### Patch Changes
+
+- Updated dependencies [be59ede]
+  - @e4a/pg-js@3.0.0
+
 ## 1.0.4
 
 ### Patch Changes
