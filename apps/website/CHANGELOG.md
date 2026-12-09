@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.2
+
+### Patch Changes
+
+- Updated dependencies [2ba4431]
+    - @e4a/pg-js@2.7.0
+
 ## 1.9.1
 
 ### Patch Changes

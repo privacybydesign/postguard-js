@@ -1,6 +1,6 @@
 {
   "name": "@e4a/pg-js",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "type": "module",
   "sideEffects": false,
   "description": "Browser SDK for PostGuard — end-to-end encrypted file sharing with identity-based encryption",

@@ -1,5 +1,12 @@
 # postguard-tb-addon
 
+## 0.9.8
+
+### Patch Changes
+
+- Updated dependencies [2ba4431]
+  - @e4a/pg-js@2.7.0
+
 ## 0.9.7
 
 ### Patch Changes
