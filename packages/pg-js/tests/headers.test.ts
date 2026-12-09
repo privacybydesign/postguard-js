@@ -81,7 +81,7 @@ const { sealStream, signChallenge, streamUnsealerNew } = vi.hoisted(() => ({
     await readable.getReader().read();
     return {
       inspect_header: () => new Map([['bob@example.com', { ts: 0, con: [] }]]),
-      public_identity: () => null,
+      claimed_sender: () => null,
     };
   }),
 }));

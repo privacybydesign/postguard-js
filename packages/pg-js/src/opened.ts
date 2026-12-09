@@ -25,7 +25,7 @@ import { pkgHeaders, cryptifyHeaders } from './util/headers.js';
 export class Opened {
   private unsealer: any = null;
   private cachedPolicies: Map<string, any> | null = null;
-  private cachedSender: SenderIdentity | null = null;
+  private cachedClaimedSender: SenderIdentity | null = null;
   private progressPipe: ProgressPipe | null = null;
   private readonly pkgHeaders: HeadersInit | undefined;
   private readonly cryptifyHeaders: HeadersInit | undefined;
@@ -43,35 +43,31 @@ export class Opened {
    *  Returns recipient list, claimed sender identity, and raw policies.
    *  The unsealer is cached so a subsequent decrypt() reuses it.
    *
-   *  The returned `sender` is the identity the header *claims*. Its signature
-   *  over the header bytes verifies, but nothing binds it to the ciphertext,
-   *  so any party the PKG will issue a signing key to can re-sign another
-   *  sender's header with their own key and be reported here
-   *  (encryption4all/postguard#338).
+   *  The returned `claimedSender` is the identity the header *claims*. Its
+   *  signature over the header bytes verifies, but nothing binds it to the
+   *  ciphertext yet, so any party the PKG will issue a signing key to can
+   *  re-sign another sender's header with their own key and be reported here
+   *  (encryption4all/postguard#338). Do not show it as a verified sender.
    *
-   *  Do not show it as a verified sender. Note that decrypt()'s own `sender`
-   *  does not currently earn that label either: the public signing policy
-   *  travels outside the AEAD in the pinned `@e4a/pg-wasm` (0.6.1) and in
-   *  every version published as of 2026-08-10 (0.6.3 is the newest), so the
-   *  same swap is reported after decryption. encryption4all/postguard#347
-   *  adds an AEAD-protected copy of that policy to pg-core and compares it
-   *  against the header's copy on read. That copy reaches this SDK only once
-   *  a `@e4a/pg-wasm` carrying it is published, and it is absent from
-   *  containers written by an older sealer. What the comparison settles for
-   *  this SDK is not established here, so treat the value as unverified on
-   *  every version. */
+   *  decrypt() returns `sender`, which is what the unsealer verified while
+   *  decrypting, and never this value. The bundled `@e4a/pg-wasm` compares
+   *  the header's sender against the copy the sealer wrote inside the
+   *  ciphertext and refuses the container when they differ. That catches a
+   *  header re-signed on the wire. It has two limits: a recipient holds the
+   *  content key and can rewrite the inner copy to match, and a container
+   *  whose sealer wrote no inner copy has nothing to compare against. */
   async inspect(): Promise<InspectResult> {
     if (this.cachedPolicies) {
       return {
         recipients: [...this.cachedPolicies.keys()],
-        sender: parseSender(this.cachedSender),
+        claimedSender: parseSender(this.cachedClaimedSender),
         policies: this.cachedPolicies,
       };
     }
 
     const isUuid = 'uuid' in this.options;
 
-    const { unsealer, policies, sender, pipe } = await inspectSealed({
+    const { unsealer, policies, claimedSender, pipe } = await inspectSealed({
       pkgUrl: this.config.pkgUrl,
       cryptifyUrl: isUuid ? this.config.cryptifyUrl : undefined,
       uuid: isUuid ? this.options.uuid : undefined,
@@ -84,12 +80,12 @@ export class Opened {
 
     this.unsealer = unsealer;
     this.cachedPolicies = policies;
-    this.cachedSender = sender;
+    this.cachedClaimedSender = claimedSender;
     this.progressPipe = pipe;
 
     return {
       recipients: [...policies.keys()],
-      sender: parseSender(sender),
+      claimedSender: parseSender(claimedSender),
       policies,
     };
   }
@@ -125,7 +121,7 @@ export class Opened {
       this.progressPipe?.setCallback(opts.onDownloadProgress);
     }
 
-    const { chunks, sender } = await unsealAndCollect(this.unsealer, key, usk, this.cachedSender);
+    const { chunks, sender } = await unsealAndCollect(this.unsealer, key, usk);
 
     const isUuid = 'uuid' in this.options;
 

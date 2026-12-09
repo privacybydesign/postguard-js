@@ -10,11 +10,11 @@ import type { SenderIdentity } from '../src/types.js';
  *  `void`/`undefined` — both are fine. */
 function fakeUnsealer(
   unsealImpl: () => Promise<SenderIdentity | void>,
-  publicIdentity: SenderIdentity | null = null
+  claimedPolicy: SenderIdentity['public'] | null = null
 ) {
   return {
     unseal: unsealImpl,
-    public_identity: () => publicIdentity,
+    claimed_sender: () => claimedPolicy,
   };
 }
 
@@ -23,7 +23,7 @@ describe('unsealAndCollect', () => {
     const original = new TypeError('Network error');
     const unsealer = fakeUnsealer(() => Promise.reject(original));
 
-    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}, null).catch((e) => e);
+    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}).catch((e) => e);
 
     expect(err).toBeInstanceOf(IdentityMismatchError);
     expect((err as IdentityMismatchError).cause).toBe(original);
@@ -33,7 +33,7 @@ describe('unsealAndCollect', () => {
     const abort = new DOMException('Aborted', 'AbortError');
     const unsealer = fakeUnsealer(() => Promise.reject(abort));
 
-    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}, null).catch((e) => e);
+    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}).catch((e) => e);
 
     expect(err).toBe(abort);
     expect(err).not.toBeInstanceOf(IdentityMismatchError);
@@ -42,15 +42,13 @@ describe('unsealAndCollect', () => {
   it('still throws IdentityMismatchError on an unspecified unseal failure', async () => {
     const unsealer = fakeUnsealer(() => Promise.reject(new Error('bad key')));
 
-    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}, null).catch((e) => e);
+    const err = await unsealAndCollect(unsealer, 'recipient@example.com', {}).catch((e) => e);
 
     expect(err).toBeInstanceOf(IdentityMismatchError);
   });
 
   it('captures the verified private signing identity returned by unseal', async () => {
-    const preUnseal: SenderIdentity = {
-      public: { con: [{ t: 'pbdf.sidn-pbdf.email.email', v: 'pre-unseal@example.com' }] },
-    };
+    const claimed = { con: [{ t: 'pbdf.sidn-pbdf.email.email', v: 'claimed@example.com' }] };
     const verified: SenderIdentity = {
       public: { con: [{ t: 'pbdf.sidn-pbdf.email.email', v: 'verified@example.com' }] },
       private: {
@@ -62,11 +60,22 @@ describe('unsealAndCollect', () => {
       },
     };
 
-    const unsealer = fakeUnsealer(() => Promise.resolve(verified));
+    const unsealer = fakeUnsealer(() => Promise.resolve(verified), claimed);
 
-    const { sender } = await unsealAndCollect(unsealer, 'recipient@example.com', {}, preUnseal);
+    const { sender } = await unsealAndCollect(unsealer, 'recipient@example.com', {});
 
     expect(sender?.public.con).toEqual(verified.public.con);
     expect(sender?.private?.con).toEqual(verified.private!.con);
+  });
+
+  it('reports no sender when unseal verified none, and not the one the header claims', async () => {
+    // Up to 2.x this fell back to the header's claimed sender, which handed
+    // an unverified identity to callers under the verified name.
+    const claimed = { con: [{ t: 'pbdf.sidn-pbdf.email.email', v: 'claimed@example.com' }] };
+    const unsealer = fakeUnsealer(() => Promise.resolve(), claimed);
+
+    const { sender } = await unsealAndCollect(unsealer, 'recipient@example.com', {});
+
+    expect(sender).toBeNull();
   });
 });
