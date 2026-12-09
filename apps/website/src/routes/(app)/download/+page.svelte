@@ -48,6 +48,11 @@
 
     let keylist: string[] = $state([])
     let key = $state('')
+    // The sender the header claims, read before anything is decrypted. Only
+    // Ready shows it, labelled as a claim. It has its own variable so that it
+    // cannot reach a panel that draws a tick.
+    let claimedSender: FriendlySender | null = $state(null)
+    // The sender decrypt() verified. Confirm and Done render this one.
     let senderIdentity: FriendlySender | null = $state(null)
     // The disclosed non-email signing attributes, derived once and reused
     // across every panel that renders them (Confirm, Done). Not Ready: that
@@ -98,7 +103,7 @@
             if (dev)
                 console.debug('[download] header recipients:', info.recipients)
 
-            senderIdentity = info.sender
+            claimedSender = info.claimedSender
 
             retryStatus.set(null)
             checkRecipients(info.recipients)
@@ -327,13 +332,13 @@
                     linkUrl="https://yivi.app"
                     bordered
                 />
-                {#if senderIdentity?.email}
+                {#if claimedSender?.email}
                     <div class="sender-section">
                         <p class="sender-label">
                             {$_('filesharing.decryptpanel.claimedEmail')}
                         </p>
                         <strong class="sender-email"
-                            >{senderIdentity.email}</strong
+                            >{claimedSender.email}</strong
                         >
                         <p class="sender-caveat">
                             {$_('filesharing.decryptpanel.claimedEmailCaveat')}
