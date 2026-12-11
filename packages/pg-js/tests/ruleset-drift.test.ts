@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { compareRules } from '../scripts/lib/ruleset-drift.mjs';
+import { compareRules, driftFindings } from '../scripts/lib/ruleset-drift.mjs';
 
 const EXPECTED = {
   contexts: ['Lint', 'Unit Tests', 'Unit tests'],
@@ -83,5 +83,32 @@ describe('compareRules', () => {
     expect(code).toBe(2);
     expect(report).not.toMatch(/have drifted/i);
     expect(report).toContain('was empty');
+  });
+});
+
+describe('driftFindings', () => {
+  it('files nothing when there is no drift, so the action closes the drift issue', () => {
+    expect(driftFindings(compareRules(EXPECTED, liveRules(EXPECTED.contexts)))).toEqual([]);
+  });
+
+  it('files nothing on an undetermined read', () => {
+    expect(driftFindings(compareRules(EXPECTED, []))).toEqual([]);
+  });
+
+  it('files drift as one finding under a fixed key, with the report as its body', () => {
+    const result = compareRules(EXPECTED, liveRules(['Lint']));
+    expect(driftFindings(result)).toEqual([
+      {
+        key: 'ruleset-drift/main',
+        title: "ruleset: main's required rules have drifted",
+        body: result.report,
+      },
+    ]);
+  });
+
+  it('gives the same body for the same drift, so a second run does not comment again', () => {
+    const first = driftFindings(compareRules(EXPECTED, liveRules(['Unit tests', 'Lint'])));
+    const second = driftFindings(compareRules(EXPECTED, liveRules(['Lint', 'Unit tests'])));
+    expect(second).toEqual(first);
   });
 });

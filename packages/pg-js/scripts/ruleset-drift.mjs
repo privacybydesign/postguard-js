@@ -14,18 +14,23 @@
 // offline in ../tests/ruleset-drift.test.ts; this file is only network and
 // process I/O, run directly:
 //
-//   node scripts/ruleset-drift.mjs
+//   node scripts/ruleset-drift.mjs [--findings <path>]
+//
+// With --findings it also writes what it found to <path>, as the JSON array
+// the file-issues action reads (postguard-js#283): `[]` unless there is drift.
 //
 // Exit codes — see lib/ruleset-drift.mjs's header for the full contract:
 //   0  no drift
 //   1  drift
-//   2  undetermined (could not read the live rules) — NOT drift
+//   2  undetermined (could not read the live rules) — NOT drift; also any
+//      error this script did not expect, so a crash is never read as drift
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
-import { compareRules } from './lib/ruleset-drift.mjs';
+import { compareRules, driftFindings } from './lib/ruleset-drift.mjs';
 
 const REPO = 'privacybydesign/postguard-js';
 const RULES_URL = `https://api.github.com/repos/${REPO}/rules/branches/main`;
@@ -61,6 +66,14 @@ async function fetchEffectiveRules() {
 }
 
 async function main() {
+  const { values } = parseArgs({ options: { findings: { type: 'string' } } });
+  const finish = (result) => {
+    if (values.findings) {
+      writeFileSync(values.findings, `${JSON.stringify(driftFindings(result), null, 2)}\n`);
+    }
+    process.exit(result.code);
+  };
+
   const expected = JSON.parse(readFileSync(findRequiredRulesPath(), 'utf8'));
 
   let effectiveRules;
@@ -68,12 +81,15 @@ async function main() {
     effectiveRules = await fetchEffectiveRules();
   } catch (err) {
     console.error(`ruleset-drift: could not read the live rules: ${err.message}`);
-    process.exit(2);
+    finish({ code: 2, report: '' });
   }
 
-  const { code, report } = compareRules(expected, effectiveRules);
-  console.log(report);
-  process.exit(code);
+  const result = compareRules(expected, effectiveRules);
+  console.log(result.report);
+  finish(result);
 }
 
-main();
+main().catch((err) => {
+  console.error(`ruleset-drift: ${err.message}`);
+  process.exit(2);
+});

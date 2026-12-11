@@ -234,48 +234,32 @@ jobs:
               run: dotnet build
 
     report:
-        name: Report failure
+        name: Report the canary result
         runs-on: ubuntu-latest
         needs: [scope, pg-manual, pg-dotnet]
-        # `failure()` replaces the default "all needs succeeded" gate, and a
-        # skipped ancestor is not a failure — so on a pull request, where the two
-        # registry jobs are skipped, a failing `scope` would have opened an issue
-        # saying the canary "built the examples against the latest release" when
-        # nothing was built and no registry was contacted, plus another comment on
-        # every push. On a fork PR it would also go red on `gh label create`,
-        # since GITHUB_TOKEN is read-only there whatever `permissions:` asks for.
-        if: failure() && github.event_name != 'pull_request'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         permissions:
             contents: read
             issues: write
         steps:
-            - name: Open or update the canary issue
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+            - name: Read the canary's job results
+              id: check
               env:
-                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  GH_REPO: ${{ github.repository }}
-                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  NEEDS: ${{ toJSON(needs) }}
               run: |
-                  set -euo pipefail
-
-                  gh label create sdk-canary \
-                    --description 'Opened by the weekly SDK canary' \
-                    --color D93F0B --force
-
-                  title='SDK canary failed against the latest published SDKs'
-                  body=$(cat <<EOF
-                  The weekly canary built the examples that track a **published** PostGuard SDK against the latest release of it, and at least one failed. Per-job results are in the run log:
-
-                  $RUN_URL
-
-                  This does not affect \`main\`: those examples build from pinned versions there, and the two examples on \`workspace:*\` are covered by \`examples.yml\` instead. It means a published SDK has moved ahead of what an example uses.
-
-                  Either update the affected example, or pin it deliberately and record why. If the \`scope\` job is what failed, an example consuming a published SDK has no job in \`sdk-canary.yml\` and is getting no drift cover.
-                  EOF
-                  )
-
-                  existing=$(gh issue list --state open --label sdk-canary --json number --jq '.[0].number // empty')
-                  if [ -n "$existing" ]; then
-                    gh issue comment "$existing" --body "$body"
-                  else
-                    gh issue create --title "$title" --body "$body" --label sdk-canary
-                  fi
+                  code=0
+                  node packages/pg-js/scripts/sdk-canary.mjs --findings findings.json || code=$?
+                  echo "exit=$code" >> "$GITHUB_OUTPUT"
+            - name: File, update or close the canary issue
+              if: ${{ !cancelled() }}
+              uses: privacybydesign/github-workflows/actions/file-issues@v1
+              with:
+                  findings: findings.json
+                  label: sdk-canary
+                  checker-exit: ${{ steps.check.outputs.exit }}
