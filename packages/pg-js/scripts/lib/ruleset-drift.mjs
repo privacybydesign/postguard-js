@@ -1,8 +1,8 @@
 // Pure comparison core for the ruleset-drift checker (postguard-js#274). No
 // network, no fs — see ../ruleset-drift.mjs for the thin CLI that reads
 // .github/required-rules.json, fetches the live ruleset, and calls
-// `compareRules` below, and ../../tests/ruleset-drift.test.ts for the offline
-// self-test that exercises it with hand-written fixtures.
+// `compareRules` and `driftFindings` below, and ../../tests/ruleset-drift.test.ts
+// for the offline self-test that exercises them with hand-written fixtures.
 //
 // Exit contract, mirrored by the CLI and by scripts/ruleset-drift.sh in
 // encryption4all/postguard:
@@ -100,4 +100,24 @@ export function compareRules(expected, effectiveRules) {
       ...findings.map((finding) => `  - ${finding}`),
     ].join('\n'),
   };
+}
+
+/**
+ * What `compareRules` found, as the findings file the file-issues action reads
+ * (postguard-js#283): one finding under a fixed key on drift, none otherwise.
+ * The body is the report alone, which names no run, so a second run that finds
+ * the same drift leaves the issue as it is.
+ *
+ * @param {{ code: 0 | 1 | 2, report: string }} result what `compareRules` returned
+ * @returns {Array<{ key: string, title: string, body: string }>}
+ */
+export function driftFindings({ code, report }) {
+  if (code !== 1) return [];
+  return [
+    {
+      key: 'ruleset-drift/main',
+      title: "ruleset: main's required rules have drifted",
+      body: report,
+    },
+  ];
 }

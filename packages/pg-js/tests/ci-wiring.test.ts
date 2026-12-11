@@ -728,17 +728,44 @@ describe('release and publish wiring', () => {
   });
 });
 
-describe('ruleset-drift.yml', () => {
-  /**
-   * This is deliberately RED on this branch (postguard-js#274): `dobby-coder`
-   * has no `workflows: write`, so `.github/workflows/ruleset-drift.yml` could
-   * only be posted as a patch on the PR, not committed. Leaving this assertion
-   * red is what keeps that patch from being forgotten — on this repo's
-   * sibling, a posted-and-never-applied workflow patch merged silently twice
-   * before this inversion (guard first, workflow second) was adopted. Do not
-   * weaken, skip or delete it to make CI green; once a maintainer applies the
-   * patch this goes green on its own.
-   */
+/**
+ * The jobs that file issues do it through the shared file-issues action
+ * (postguard-js#283). The action closes every marked issue under its label
+ * that a run does not report, so a label belongs to one job that sees all of
+ * its findings in one run.
+ */
+describe('issue filers', () => {
+  const ACTION = 'privacybydesign/github-workflows/actions/file-issues';
+  const FILERS = [
+    {
+      file: 'ruleset-drift.yml',
+      id: 'ruleset-drift',
+      label: 'ruleset-drift',
+      checker: 'node packages/pg-js/scripts/ruleset-drift.mjs --findings findings.json',
+    },
+    {
+      file: 'sdk-canary.yml',
+      id: 'report',
+      label: 'sdk-canary',
+      checker: 'node packages/pg-js/scripts/sdk-canary.mjs --findings findings.json',
+    },
+  ];
+
+  const linesOf = (step: string) =>
+    step
+      .split('\n')
+      .map((line) => line.trim().replace(/^- /, ''))
+      .filter((line) => line !== '');
+
+  const filingSteps = () =>
+    workflows.flatMap((candidate) =>
+      candidate.jobs.flatMap((target) =>
+        stepsOf(target)
+          .filter((step) => step.includes(ACTION))
+          .map((step) => ({ target, lines: linesOf(step) }))
+      )
+    );
+
   it('main is watched by a scheduled ruleset-drift check', () => {
     const named = workflow('ruleset-drift.yml').jobs.filter(
       (target) => target.name === 'Ruleset still requires the gates'
@@ -747,7 +774,114 @@ describe('ruleset-drift.yml', () => {
       named,
       'no job named exactly `Ruleset still requires the gates` in ruleset-drift.yml'
     ).toHaveLength(1);
-    stepWith(named[0], 'node scripts/ruleset-drift.mjs');
+    expect(named[0].id).toBe('ruleset-drift');
+  });
+
+  it('each filer files through the shared action, pinned to v1', () => {
+    for (const { file, id } of FILERS) {
+      const lines = linesOf(stepWith(job(file, id), ACTION));
+      expect(lines, `${file}#${id} no longer calls ${ACTION}@v1`).toContain(`uses: ${ACTION}@v1`);
+      expect(
+        lines,
+        `${file}#${id}'s filing step does not run after a failed earlier step, which is when ` +
+          'the action exits 2 and says so'
+      ).toContain('if: ${{ !cancelled() }}');
+    }
+  });
+
+  it('each filer files under its own label', () => {
+    for (const { file, id, label } of FILERS) {
+      expect(
+        linesOf(stepWith(job(file, id), ACTION)),
+        `${file}#${id} no longer files under \`${label}\``
+      ).toContain(`label: ${label}`);
+    }
+    const labels = filingSteps().map(
+      ({ target, lines }) =>
+        `${target.file}#${target.id} ${lines.find((line) => line.startsWith('label:'))}`
+    );
+    expect(
+      labels.sort(),
+      'the action closes every marked issue under its label that a run does not report, so ' +
+        "two filing steps, or the legs of a matrix, on one label close each other's issues. " +
+        'Give each its own label and list it in FILERS.'
+    ).toEqual(FILERS.map(({ file, id, label }) => `${file}#${id} label: ${label}`).sort());
+    for (const { target } of filingSteps()) {
+      expect(
+        target.body,
+        `${target.file}#${target.id} files issues from a matrix, whose legs share its label`
+      ).not.toMatch(/^\s*matrix:/m);
+    }
+  });
+
+  it("each filer passes its checker's exit code and findings to the action", () => {
+    for (const { file, id, checker } of FILERS) {
+      const target = job(file, id);
+      const lines = linesOf(stepWith(target, ACTION));
+      const stepId = lines
+        .find((line) => line.startsWith('checker-exit:'))
+        ?.match(/^checker-exit: \$\{\{ steps\.([A-Za-z0-9_-]+)\.outputs\.exit \}\}$/)?.[1];
+      expect(
+        stepId,
+        `${file}#${id} does not pass \`checker-exit: \${{ steps.<id>.outputs.exit }}\``
+      ).toBeDefined();
+      expect(lines).toContain('findings: findings.json');
+
+      const steps = stepsOf(target);
+      const check = steps.filter((step) => linesOf(step).includes(`id: ${stepId}`));
+      expect(check, `${file}#${id} has no step with \`id: ${stepId}\``).toHaveLength(1);
+      expect(
+        steps.indexOf(check[0]),
+        `${file}#${id} runs its checker after the filing step`
+      ).toBeLessThan(steps.findIndex((step) => step.includes(ACTION)));
+      expect(
+        linesOf(check[0]),
+        `${file}#${id}'s \`${stepId}\` step does not run the checker`
+      ).toEqual(
+        expect.arrayContaining([
+          'code=0',
+          `${checker} || code=$?`,
+          'echo "exit=$code" >> "$GITHUB_OUTPUT"',
+        ])
+      );
+    }
+  });
+
+  it('the canary is reported on when it passes, so its issue closes again', () => {
+    const canary = workflow('sdk-canary.yml');
+    const report = job('sdk-canary.yml', 'report');
+    expect(
+      report.condition ?? '',
+      'the report job no longer runs when the canary passed, so the action never sees `[]` ' +
+        'and never closes the canary issue'
+    ).toContain('!cancelled()');
+    expect(
+      report.condition ?? '',
+      'the report job runs only on some results (`failure()`, `success()`), or also on a ' +
+        'cancelled run (`always()`)'
+    ).not.toMatch(/failure\(\)|success\(\)|always\(\)/);
+    expect(
+      [...(report.needs ?? [])].sort(),
+      'the report job does not wait for every canary job, so a failure of the others is ' +
+        'never filed and their clean run closes the issue'
+    ).toEqual(
+      canary.jobs
+        .filter((target) => target.id !== 'report')
+        .map((target) => target.id)
+        .sort()
+    );
+  });
+
+  it('no workflow files issues around the action', () => {
+    for (const candidate of workflows) {
+      for (const target of candidate.jobs) {
+        expect(
+          target.body,
+          `${candidate.file}#${target.id} calls \`gh issue\` or \`gh label\` itself. Filing ` +
+            `goes through ${ACTION}, which dedupes, comments only on a change and closes on clear.`
+        ).not.toMatch(/\bgh (issue|label) /);
+      }
+    }
   });
 });
 
