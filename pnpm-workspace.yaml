@@ -29,6 +29,20 @@ overrides:
   # pre-fix esbuild (0.19.12 without this).
   'svelte-i18n>esbuild': '>=0.27.2'
 
+  # Critical advisories on transitive dev tooling (office-addin-*, webpack-dev-server,
+  # express, changesets). Each parent's own range already admits the patched
+  # release; the floors only stop the lockfile resolving below it.
+  #   websocket-driver <0.8.0:  CVE-2026-140004
+  #   handlebars <4.7.10:       CVE-2026-106445, CVE-2026-106446
+  #   shell-quote <1.11.0:      CVE-2026-102422
+  #   proxy-addr <2.0.8:        CVE-2026-90711
+  #   cross-spawn <7.1.0:       CVE-2026-137199, capped because 8.0.0 is out
+  websocket-driver: '>=0.8.0'
+  handlebars: '>=4.7.10'
+  shell-quote: '>=1.11.0'
+  proxy-addr: '>=2.0.8'
+  cross-spawn: '>=7.1.0 <8'
+
   # The apps/outlook-addon import surfaced three advisories, all in dev tooling
   # (eslint plugins, office-addin-*, webpack-dev-server) and none reachable from
   # shipped code — brace-expansion appears 0 times in the built taskpane bundle.
