@@ -87,7 +87,7 @@
     <HowItWorks />
 
     <div class="cta-buttons">
-        <a href={resolve('/fileshare')} class="primary-btn"
+        <a href={resolve('fileshare')} class="primary-btn"
             >{$_('landing.cta')}</a
         >
     </div>
@@ -168,7 +168,7 @@
 
 <section class="final-cta">
     <h2>{$_('landing.finalCta.heading')}</h2>
-    <a href={resolve('/fileshare')} class="primary-btn">{$_('landing.cta')}</a>
+    <a href={resolve('fileshare')} class="primary-btn">{$_('landing.cta')}</a>
 </section>
 
 <style lang="scss">

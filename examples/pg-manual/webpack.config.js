@@ -1,5 +1,4 @@
 const path = require('path');
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const webpack = require('webpack');
 
@@ -16,6 +15,8 @@ module.exports = {
   output: {
     path: dist,
     filename: '[name].js',
+    // Replaces clean-webpack-plugin, whose del>globby>glob@7 chain is unpatched.
+    clean: true,
   },
   experiments: {
     asyncWebAssembly: true,
@@ -55,7 +56,6 @@ module.exports = {
     new webpack.ProvidePlugin({
       process: 'process/browser',
     }),
-    new CleanWebpackPlugin(),
     new HtmlWebpackPlugin({
       filename: 'string.html',
       template: './examples/string.html',

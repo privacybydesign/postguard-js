@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte'
     import { fade, slide } from 'svelte/transition'
-    import { browser, dev } from '$app/environment'
+    import { browser, dev } from '$app/env'
     import { _ } from 'svelte-i18n'
     import { pg, retryStatus } from '$lib/postguard'
     import {

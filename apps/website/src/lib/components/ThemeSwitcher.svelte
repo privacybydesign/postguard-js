@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { browser } from '$app/environment'
+    import { browser } from '$app/env'
     import { onMount } from 'svelte'
     import sun from '$lib/assets/images/google-icons/sun.svg'
     import moon from '$lib/assets/images/google-icons/moon.svg'

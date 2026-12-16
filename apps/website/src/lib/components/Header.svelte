@@ -26,7 +26,7 @@
 </script>
 
 <div class="pg-topbar">
-    <a href={resolve('/')}>
+    <a href={resolve('/(marketing)')}>
         <img
             src={logo}
             alt="postguard logo"
@@ -63,7 +63,7 @@
         <LocaleSwitcher />
         <ThemeSwitcher />
         <a
-            href={resolve('/decrypt')}
+            href={resolve('decrypt')}
             class="inbox-btn"
             class:selected={isSelected('/decrypt')}
         >

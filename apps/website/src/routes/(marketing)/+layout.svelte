@@ -46,16 +46,14 @@
                     <h4>{$_('footer.productTitle')}</h4>
                     <ul>
                         <li>
-                            <a href={resolve('/fileshare')}>{$_('footer.fs')}</a
+                            <a href={resolve('fileshare')}>{$_('footer.fs')}</a>
+                        </li>
+                        <li>
+                            <a href={resolve('decrypt')}>{$_('footer.inbox')}</a
                             >
                         </li>
                         <li>
-                            <a href={resolve('/decrypt')}
-                                >{$_('footer.inbox')}</a
-                            >
-                        </li>
-                        <li>
-                            <a href={resolve('/addons/')}
+                            <a href={resolve('addons/')}
                                 >{$_('footer.addons')}</a
                             >
                         </li>
@@ -65,11 +63,10 @@
                     <h4>{$_('footer.resourcesTitle')}</h4>
                     <ul>
                         <li>
-                            <a href={resolve('/about/')}>{$_('footer.about')}</a
-                            >
+                            <a href={resolve('about/')}>{$_('footer.about')}</a>
                         </li>
                         <li>
-                            <a href={resolve('/blog/')}>{$_('footer.blog')}</a>
+                            <a href={resolve('blog/')}>{$_('footer.blog')}</a>
                         </li>
                         <li>
                             <a
@@ -80,8 +77,7 @@
                             >
                         </li>
                         <li>
-                            <a href={resolve('/privacy/')}>{$_('footer.pol')}</a
-                            >
+                            <a href={resolve('privacy/')}>{$_('footer.pol')}</a>
                         </li>
                     </ul>
                 </div>

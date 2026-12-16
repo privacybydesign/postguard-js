@@ -1,5 +1,5 @@
 // Build config for `npm run check`. Separate from webpack.config.js so the
-// probe never lands in dist/ and CleanWebpackPlugin never runs against it.
+// probe never lands in dist/ and `output.clean` never runs against it.
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');

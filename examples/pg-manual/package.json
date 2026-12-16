@@ -8,7 +8,6 @@
     "@privacybydesign/yivi-core": "^1.0.0",
     "@privacybydesign/yivi-css": "^1.0.1",
     "@privacybydesign/yivi-popup": "^1.0.2",
-    "clean-webpack-plugin": "^4.0.0",
     "css-loader": "^7.1.4",
     "html-webpack-plugin": "^5.6.7",
     "https-browserify": "^1.0.0",

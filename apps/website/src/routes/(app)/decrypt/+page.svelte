@@ -137,7 +137,7 @@
 <div class="fallback-page">
     <div class="extension-banner">
         <span>{$_('fallback.extensionPrompt')}</span>
-        <a href={resolve('/addons/')}>{$_('fallback.extensionLink')}</a>
+        <a href={resolve('addons/')}>{$_('fallback.extensionLink')}</a>
     </div>
     <div
         class="fallback-container"

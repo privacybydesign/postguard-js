@@ -43,17 +43,32 @@ overrides:
   proxy-addr: '>=2.0.8'
   cross-spawn: '>=7.1.0 <8'
 
-  # The apps/outlook-addon import surfaced three advisories, all in dev tooling
-  # (eslint plugins, office-addin-*, webpack-dev-server) and none reachable from
-  # shipped code — brace-expansion appears 0 times in the built taskpane bundle.
-  #
-  # They are deliberately NOT pinned here. Forcing them breaks the toolchain:
+  # Advisories whose only patched release is a major above what the parent
+  # declares, so no in-range update can close them. All are dev tooling of
+  # apps/outlook-addon (webpack-dev-server, html-webpack-plugin's error
+  # formatter, and the M365 sign-in CLI behind office-addin-dev-settings); none
+  # is in a shipped bundle. Every entry is scoped to the one parent that pulls
+  # the vulnerable line, so no other package's own specifier is replaced — see
+  # the brace-expansion note below for what an unscoped floor did.
+  #   uuid <11.1.1:              GHSA-w5hq-g745-h8pq (sockjs declares ^8.3.2)
+  #   css-what <8.1.0:           GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942,
+  #                              GHSA-9j36-46c5-8qff; no 6.x backport
+  #   tar <8.0.2:                GHSA-7c32-79xj-j3jp and others; no 7.x backport
+  #   glob <14.0.6:              GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g; no 13.x backport
+  #   @azure/msal-node <7.1.0:   GHSA-xcx6-jx8p-x3h5; no 6.x backport
+  # Drop each one when its parent's own range reaches the patched major.
+  'sockjs>uuid': '^11.1.1'
+  'css-select@4>css-what': '^8.1.0'
+  '@microsoft/teamsfx-core>tar': '^8.0.2'
+  '@microsoft/teamsfx-core>glob': '^14.0.6'
+  '@microsoft/m365agentstoolkit-cli>@azure/msal-node': '^7.1.0'
+
+  # brace-expansion and minimatch are deliberately NOT overridden. An earlier
   # `brace-expansion: '>=5.0.8'` pushed every minimatch in the tree onto
   # brace-expansion 5, whose namespace export minimatch 3 and 9 both fail to
   # interop with (`TypeError: expand is not a function` on any lint run). A floor
   # is safe against DOWNGRADES, which is why the esbuild entry above uses one,
   # but it can still cross a breaking major — the mistake this comment records.
-  #
-  # Tracked in encryption4all/postguard-js#142: the real fix is moving the
-  # office-addin and eslint-plugin chains off the pinned transitive versions,
-  # not overriding them from here.
+  # Their advisories were closed instead by moving the office-addin and
+  # typescript-eslint chains to releases that depend on patched lines
+  # (encryption4all/postguard-js#142).

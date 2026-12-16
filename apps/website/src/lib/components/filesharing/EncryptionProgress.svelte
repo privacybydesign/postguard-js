@@ -2,7 +2,7 @@
     import { _ } from 'svelte-i18n'
     import type { AttributeCon } from '$lib/types/filesharing/attributes'
     import { EncryptionState } from '$lib/types/filesharing/attributes'
-    import { browser } from '$app/environment'
+    import { browser } from '$app/env'
 
     interface props {
         encryptStartTime: number
