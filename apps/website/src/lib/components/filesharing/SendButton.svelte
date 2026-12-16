@@ -24,7 +24,7 @@
         type EncryptState,
     } from '$lib/types/filesharing/attributes'
     import { pg, retryStatus } from '$lib/postguard'
-    import { browser } from '$app/environment'
+    import { browser } from '$app/env'
     import { isMobile } from '$lib/browser-detect'
     import YiviQRCode from './YiviQRCode.svelte'
     import HelpToggle from '../HelpToggle.svelte'

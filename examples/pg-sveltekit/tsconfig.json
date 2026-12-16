@@ -1,5 +1,8 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
+	// SvelteKit 3's base config no longer sets `include`; this is the set the
+	// SvelteKit 2 generated config used, so `build/` and `scripts/` stay unchecked.
+	"include": ["src", "tests", "vite.config.ts"],
 	"compilerOptions": {
 		"rewriteRelativeImportExtensions": true,
 		"allowJs": true,

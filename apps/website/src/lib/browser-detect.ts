@@ -1,4 +1,4 @@
-import { browser } from '$app/environment'
+import { browser } from '$app/env'
 
 function isMobile(): boolean {
     if (!browser || typeof window === 'undefined') {

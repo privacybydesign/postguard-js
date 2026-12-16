@@ -1,4 +1,7 @@
+import adapter from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
+import { mdsvex } from 'mdsvex'
+import { sveltePreprocess } from 'svelte-preprocess'
 import type { Plugin, UserConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -65,7 +68,31 @@ const config: UserConfig = {
             interval: 300,
         },
     },
-    plugins: [excludeDebugRoutesInProduction(), sveltekit()],
+    plugins: [
+        excludeDebugRoutesInProduction(),
+        // SvelteKit 3 no longer reads `svelte.config.js` (it fails the build if
+        // the file exists); the former contents of that file are passed here.
+        sveltekit({
+            extensions: ['.svelte', '.svx'],
+            // SvelteKit 3 dropped the built-in `$lib`; this alias keeps every
+            // existing import working (it is the migration path the
+            // `module_removed_lib` error itself suggests).
+            alias: { $lib: 'src/lib', '$lib/*': 'src/lib/*' },
+            preprocess: [sveltePreprocess(), mdsvex({ extensions: ['.svx'] })],
+            adapter: adapter({ fallback: '200.html', precompress: false }),
+            prerender: {
+                entries: [
+                    '/',
+                    '/about',
+                    '/addons',
+                    '/privacy',
+                    '/blog',
+                    '/sitemap.xml',
+                    '/robots.txt',
+                ],
+            },
+        }),
+    ],
 }
 
 export default config

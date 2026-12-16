@@ -22,9 +22,9 @@
     </main>
     {#if !isDebug}
         <footer class="app-footer">
-            <a href={resolve('/about/')}>About</a>
+            <a href={resolve('about/')}>About</a>
             <span class="sep">&middot;</span>
-            <a href={resolve('/privacy/')}>Privacy Policy</a>
+            <a href={resolve('privacy/')}>Privacy Policy</a>
             <span class="sep">&middot;</span>
             <span
                 >Built by <a

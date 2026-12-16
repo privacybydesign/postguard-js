@@ -21,7 +21,8 @@
                 {$_('error.serverMessage')}
             {/if}
         </p>
-        <a href={resolve('/')} class="home-btn">{$_('error.back')}</a>
+        <a href={resolve('/(marketing)')} class="home-btn">{$_('error.back')}</a
+        >
     </div>
 </div>
 

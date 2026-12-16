@@ -1,4 +1,4 @@
-import { browser } from '$app/environment'
+import { browser } from '$app/env'
 import { register, init } from 'svelte-i18n'
 
 register('en-US', () => import('./locales/en.json'))
